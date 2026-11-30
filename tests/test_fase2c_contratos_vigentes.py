@@ -1,9 +1,8 @@
-"""Fase 2C (AS-003): contratos de la ruta VIGENTE que hoy solo se afirman sobre el subsistema heredado.
+"""Contratos de la ruta rectangular caracterizados en 2C.
 
-Cada prueba ejerce `ejecutar_proyeccion` o una función alcanzable desde producción y pasa con el código heredado
-presente o ausente: no lo importa ni lo invoca. Indica qué prueba sobre código heredado permitiría sustituir en la
-Fase 2D (docs/fase_v112_antislop_02c_registro_historico/03_MATRIZ_MIGRACION_PRUEBAS.csv). Datos sintéticos y
-deterministas.
+Estas pruebas ejercen funciones alcanzables desde producción. La matriz
+de migración de 2C registra su relación con los ensayos históricos. Los datos
+son sintéticos y deterministas.
 """
 import ast
 import inspect

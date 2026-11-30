@@ -1327,11 +1327,8 @@ def _resultado_solicitado(proyeccion: dict[str, Any]) -> dict[str, Any]:
     solicitado = _entero(_coalesce(proyeccion.get("horizonte_solicitado"), info.get("horizonte_solicitado")))
     permitido = _entero(_coalesce(proyeccion.get("horizonte_permitido"), info.get("horizonte_finalmente_permitido")))
     generado = bool(proyeccion.get("proyeccion_generada", True)) and solicitado == permitido
-    # H-4 residual, 18-08-2026 (micro-remediacion final post-R2 residual). Esta
-    # rama de respaldo (solo se usa si falta "resultado_horizonte_solicitado")
-    # buscaba "escenario" en `horizonte_info["accion"]`. Esa accion ya no
-    # puede contener la palabra: `determinar_horizonte_maximo_estadistico` dejo
-    # de producir "permitir como escenario" (ver su comentario H-4 residual).
+    # En sesiones que carecen de resultado_horizonte_solicitado se reconstruye
+    # el estado con el indicador de generación y los horizontes guardados.
     estado = "proyeccion_tecnica" if generado else "no_admisible"
     ultima = _ultima_fila(proyeccion.get("proyecciones"))
     return {

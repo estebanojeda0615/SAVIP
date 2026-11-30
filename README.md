@@ -1,8 +1,8 @@
 # SAVIP — Sistema de Análisis de Variaciones de Precios
 
-**Versión 1.1.2 (en pruebas)** · Aplicación de escritorio para Windows x64 · Autor: **Esteban Ojeda**
+**Versión 1.1.2** · Aplicación de escritorio para Windows x64 · Autor: **Esteban Ojeda**
 
-> **Rama `develop/v1.1.2`: versión en pruebas, no es la versión estable.** Contiene la 1.1.1 más los indicadores de carga con esqueleto (Skeleton Loaders), diálogos que se ajustan a la ventana e indicadores al abrir, guardar y cerrar sesiones. Tiene pruebas automáticas, pero aún faltan la revisión manual y la aprobación del autor. La versión estable sigue siendo la 1.1.1 de `main`.
+Cierre Anti-Slop y 2D-6 para Windows x64. [Notas de la versión](NOTAS_1.1.2.md).
 
 SAVIP ayuda a actualizar precios de presupuestos de obra civil con los índices **ICOCIV** (Índice de Costos de la Construcción de Obras Civiles) que publica el DANE en Colombia. Carga el anexo oficial del DANE, proyecta la serie elegida hasta la fecha objetivo del presupuesto y calcula el valor actualizado de cada actividad. Guarda el trabajo en sesiones y exporta el resultado a Excel, PDF o Word.
 
@@ -22,15 +22,9 @@ SAVIP ayuda a actualizar precios de presupuestos de obra civil con los índices 
 - Las proyecciones son estimaciones a partir de la serie publicada. No garantizan el valor que el DANE publique después. Si llega un anexo más reciente, conviene actualizar los análisis con él.
 - SAVIP es una herramienta de apoyo. Las cifras de cualquier presupuesto deben ser revisadas y aprobadas por el profesional responsable. El autor no asume responsabilidad por decisiones tomadas solo con los resultados del programa.
 
-## Descargar versión de desarrollo para Windows
+## Descarga para Windows x64
 
-La compilación de prueba de esta rama está publicada como **pre-release** en GitHub Releases: **[SAVIP 1.1.2 (v1.1.2-rc.1)](https://github.com/estebanojeda0615/SAVIP/releases/tag/v1.1.2-rc.1)**. Todas las versiones publicadas están en [Releases](https://github.com/estebanojeda0615/SAVIP/releases).
-
-1. En la página del release, abra **Assets** y descargue `SAVIP_1.1.2_Portatil_Windows_x64.zip`. Junto a él está su `.sha256` para comprobar la descarga.
-2. Extraiga **el ZIP completo** y abra `SAVIP_1.1.2_Portatil\SAVIP.exe` dentro de la carpeta extraída. El EXE no es autónomo: necesita la carpeta `_internal\` a su lado.
-3. Requisitos: Windows 10/11 x64. No hace falta instalar Python.
-
-Es una versión en pruebas: para el trabajo diario use la 1.1.1 estable. Para reconstruirla desde el código, vea «Compilar desde este repositorio».
+La etiqueta de esta entrega es `v1.1.2`. El archivo y su SHA-256 se identifican en [las notas](NOTAS_1.1.2.md). Consulte los [releases del proyecto](https://github.com/estebanojeda0615/SAVIP/releases).
 
 ## Usar la versión portátil
 
@@ -40,25 +34,9 @@ Es una versión en pruebas: para el trabajo diario use la 1.1.1 estable. Para re
 
 El ejecutable no tiene firma digital, así que Windows SmartScreen puede advertir «editor desconocido». Las instrucciones para el usuario final están en [`packaging/LEEME_PORTATIL.txt`](packaging/LEEME_PORTATIL.txt), que también va dentro del ZIP.
 
-## Compilar desde este repositorio
+## Ejecutar, probar, compilar y verificar
 
-Requisitos:
-
-- Windows 10/11 x64.
-- Python **3.12** de 64 bits (la referencia es 3.12.10).
-- Git y acceso a PyPI.
-
-Desde PowerShell:
-
-```powershell
-git clone -b develop/v1.1.2 https://github.com/estebanojeda0615/SAVIP.git
-cd SAVIP
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_portatil.ps1
-```
-
-Resultado: `release\SAVIP_1.1.2_Portatil_Windows_x64.zip` (junto con su `.sha256`) y la carpeta `dist\SAVIP\`. La guía completa, con los errores típicos y cómo verificar el EXE, está en **[COMPILACION_WINDOWS.md](COMPILACION_WINDOWS.md)**.
-
-También se puede compilar en GitHub Actions. Vaya a *Actions › build-windows › Run workflow* y descargue el artefacto con el ZIP.
+Siga en orden la [guía para Windows](COMPILACION_WINDOWS.md). Incluye el clon de la etiqueta, el arranque desde fuente, las pruebas esenciales con sus Golden, la construcción aislada y la comprobación del ZIP descargado.
 
 ## Estructura
 
@@ -75,9 +53,7 @@ También se puede compilar en GitHub Actions. Vaya a *Actions › build-windows 
 
 ## Pruebas
 
-pytest no es una dependencia del producto. Algunas suites traen su propio ejecutor (`python tests\<archivo>.py`) y otras se ejecutan con pytest.
-
-Varias suites de interfaz leen *fixtures* sintéticas grandes de `docs/` que este repositorio no publica, entre ellas las de las fases 4I-P y 4I-P2. Otras necesitan un anexo DANE real. En un clon limpio, esas suites no se pueden ejecutar. Las que sí funcionan sin archivos externos, como `tests\test_rutas_empaquetado.py` y las tres pruebas previas de `build_exe.ps1`, se listan en [COMPILACION_WINDOWS.md](COMPILACION_WINDOWS.md#5-pruebas-focalizadas).
+El perfil esencial utiliza los datos sintéticos incluidos. Los perfiles históricos, de escritorio y con datos DANE tienen requisitos propios. La sesión institucional se obtiene del custodio según las [notas de versión](NOTAS_1.1.2.md).
 
 ## Licencia
 

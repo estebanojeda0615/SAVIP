@@ -703,22 +703,9 @@ def evaluar_factibilidad_proyeccion(
     advertencias = _deduplicar_textos(advertencias)
     bloqueos_proyeccion = _deduplicar_textos(bloqueos_proyeccion)
 
-    # H-3, 18-08-2026 (auditoria final V-CODEX-R2). Aqui vivian dos recortes mas
-    # de `horizonte_maximo` sin fuente: continuidad -> tope 3, y presencia de la
-    # palabra "autocorrelación" en advertencias/razones -> tope 6. El segundo
-    # convertia un diagnostico (Ljung-Box) en un recorte de horizonte por
-    # coincidencia de texto, exactamente lo que la metodologia congelada
-    # prohibe para los diagnosticos residuales. Ninguno de los dos sobrevivia
-    # aguas abajo como valor decisivo -el horizonte maximo real lo calcula
-    # `determinar_horizonte_maximo_estadistico` con W/evidencia fuera de
-    # muestra, y sobrescribe a este en cada punto de consumo (ver
-    # servicio_proyeccion.py, asignaciones a `factibilidad["horizonte_maximo_sugerido"]`
-    # y a `factibilidad["estado_proyeccion"]`)-, pero la ADVERTENCIA que
-    # generaban si SI llegaba a publicarse y afectaba la clasificacion
-    # (`tecnica_alta` -> `tecnica_cautela`). Retirados ambos recortes y, mas
-    # abajo, la advertencia que producian. Ljung-Box y la continuidad de la
-    # serie se siguen calculando y publicando como diagnostico, sin recortar
-    # ningun horizonte.
+    # H-3 retiró los topes 3 y 6 que se inferían de la continuidad y de un aviso
+    # de autocorrelación. La serie y Ljung-Box conservan su función diagnóstica.
+    # La ruta rectangular evalúa el horizonte solicitado dentro del límite operativo.
     horizonte_maximo = _horizonte_base_por_longitud(n)
     # D-9: se retiran los recortes de horizonte por MAPE > 8 % y por MASE >= 0,8.
     # Ambos cortes eran internos y sin fuente.
@@ -792,11 +779,8 @@ def evaluar_factibilidad_proyeccion(
     }
 
 
-# `determinar_horizonte_maximo` se retiro el 04-08-2026. Estaba exportada en
-# `app_icociv.estadistica.__init__` y no tenia ningun invocador: la ruta viva
-# usa `servicio_proyeccion.determinar_horizonte_maximo_estadistico`. Arrastraba
-# consigo el unico consumidor de UMBRAL_INTERVALO_CRITICO y unos recortes de
-# horizonte por Ljung-Box y por benchmarks que nunca llegaron a ejecutarse.
+# El auxiliar de máximo por Ljung-Box y benchmarks se retiró en agosto de 2026.
+# El máximo estadístico de la ruta heredada se retiró posteriormente en 2D-1.
 
 
 

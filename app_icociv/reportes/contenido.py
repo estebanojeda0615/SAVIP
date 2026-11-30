@@ -51,14 +51,8 @@ from app_icociv.utilidades.nomenclatura_icociv import nombre_tabla_icociv
 from app_icociv.utilidades.utilidades import version_statsmodels
 
 
-# H-4 residual, 18-08-2026 (reauditoria dirigida V-CODEX-R2 residual). Se
-# retiran las entradas "escenario" y "extendida_cautela"/
-# "escenario_alta_incertidumbre" de estos dos diccionarios:
-# `_estructurar_resultado_horizontes` solo fija `estado` en
-# "proyeccion_tecnica" o "no_admisible", y `_clasificar_evidencia_horizonte`
-# solo fija `clasificacion` en "tecnica_alta", "tecnica_cautela", "no_viable"
-# o "no_evaluado" (ver sus comentarios H-4 residual). Mantener las entradas
-# retiradas presentaba estados inalcanzables como si fueran salidas posibles.
+# Estados del resultado solicitado y clasificaciones que pueden llevar
+# los registros históricos leídos por el informe.
 ESTADOS_VISIBLES = {
     "proyeccion_tecnica": "Proyección técnica",
     "no_admisible": "No admisible",

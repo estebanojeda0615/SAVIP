@@ -712,14 +712,9 @@ def _retirar_intervalo_de_publicacion(resultado: dict[str, Any]) -> dict[str, An
     decisión estadística: es una restricción de implementación de la
     categoría D del §3, no una regla metodológica.
 
-    CORREGIDO 18-08-2026 (H-8, auditoria final V-CODEX-R2). Decia "sigue
-    siendo decisoria donde lo era". Eso fue cierto hasta el 12-08-2026 (P0-G):
-    desde entonces la amplitud, la cobertura y los límites de la banda NO
-    deciden nada -ni el punto ni la clasificación del horizonte-. Lo único que
-    sobrevive es que la comprobación de finitud de la banda incluye al propio
-    pronóstico puntual (ver ``_clasificar_evidencia_horizonte``), de modo que
-    un punto no finito bloquea; eso es una imposibilidad del punto, detectada
-    de paso por ese cálculo, no una decisión de la banda sobre sí misma.
+    La ruta rectangular publica el punto y conserva la banda como diagnóstico.
+    El veto explícito de un punto no finito pertenece al clasificador heredado.
+    La ruta vigente puede declarar la proyección generada con el índice solicitado vacío.
 
     Las claves y columnas se conservan con valor ``None``. Ni se eliminan -hay
     consumidores legítimos que comprueban la forma del contrato sin publicar el
@@ -1423,17 +1418,8 @@ def _ejecutar_proyeccion_base(
         str(modelo.get("nombre", "")),
         tuple(range(1, int(horizonte_permitido) + 1)),
     )
-    # P0-G REABIERTO, 14-08-2026. `_intervalos_prediccion` levanta cuando algun
-    # paso no reune errores fuera de muestra suficientes: se niega -con razon- a
-    # fabricar una banda sin respaldo. Esa negativa pertenece al EJE INTERVALO y
-    # no debe cancelar el pronostico puntual, que ya esta calculado en `y_futuro`.
-    #
-    # Antes esto no se veia porque `_clasificar_evidencia_horizonte` bloqueaba el
-    # horizonte mucho antes y la excepcion nunca se alcanzaba. Retirado aquel veto
-    # (caso G9 de la revision independiente), el flujo llega hasta aqui y la
-    # excepcion cancelaria toda la proyeccion: exactamente el acoplamiento que se
-    # esta separando. Se captura, se registra el motivo y se continua SIN banda.
-    #
+    # Si faltan errores fuera de muestra para la banda, se conserva el punto
+    # calculado en y_futuro y se registra el motivo en el diagnóstico interno.
     # P0-C, 17-08-2026 (V-CODEX-R3, residual 1). El motivo se registra como
     # DIAGNOSTICO INTERNO y deja de entrar en `factibilidad["advertencias"]`, que
     # es el canal publicado. Anunciar «no se construye el intervalo de predicción»
@@ -1494,12 +1480,8 @@ def _ejecutar_proyeccion_base(
     )
     if clasificacion_intervalo.get("advertencia"):
         diagnostico_intervalo_no_publicado.append(str(clasificacion_intervalo["advertencia"]))
-    # G-2: la advertencia de consistencia entre horizontes sigue calculandose,
-    # localizada (horizonte y numero de contrastes) y viajando en
-    # `clasificacion_intervalo`. Deja de PUBLICARSE porque enuncia la cobertura
-    # observada de la banda retirada. La regla que G-2 fijo -que el estado del
-    # horizonte solicitado lo decide su propia evidencia y no el minimo global-
-    # no se toca: vive en `_clasificar_evidencia_horizonte`, no en este canal.
+    # La consistencia de la cobertura permanece en el diagnóstico interno.
+    # El alcance operativo y la evidencia por horizonte se informan por separado.
     if clasificacion_intervalo.get("advertencia_consistencia"):
         diagnostico_intervalo_no_publicado.append(str(clasificacion_intervalo["advertencia_consistencia"]))
     proyecciones_df = _construir_tabla_proyecciones(
@@ -3901,13 +3883,8 @@ def estado_banda(limite_inferior: Any, limite_superior: Any,
     #     punto NaN + limites OK  -> limites_no_finitos
     #     punto OK  + limites NaN -> limites_no_finitos
     #
-    # Quien lo consumia no podia saber cual de los dos objetos era imposible, y
-    # `_clasificar_evidencia_horizonte` bloqueaba en ambos casos. Mientras P0-C
-    # publicaba un intervalo eso era CORRECTO: sin banda el producto no podia
-    # entregar su resultado completo. Retirado el intervalo del producto (ruta
-    # C2), deja de serlo: un fallo aritmetico de un objeto que ya no se publica
-    # no puede cancelar un pronostico finito y coherente.
-    #
+    # El clasificador heredado distingue el fallo del punto del fallo de los
+    # límites. Esta distinción permite conservar un punto finito con banda inválida.
     # Se comprueba PRIMERO el pronostico, por separado. `PUNTO_NO_FINITO` no
     # introduce ningun umbral: es la clasificacion logica de `math.isfinite`.
     if pronostico is not None:
@@ -4413,11 +4390,8 @@ def clasificar_intervalo_por_cobertura(
         return _salida_clasificacion(
             "banda_no_calculable",
             cobertura_minima=None,
-            # P0-G REABIERTO: la banda que no existe se declara como tal -y esa
-            # declaracion viaja en `advertencia` y en `intervalo_sustentado`-, pero
-            # no retira la clasificacion tecnica del PUNTO. Las imposibilidades que
-            # si afectan al punto (limites o pronostico no finitos, limites
-            # invertidos) siguen bloqueando en `_clasificar_evidencia_horizonte`.
+            # La falta de banda se registra como diagnóstico. El veto por punto
+            # no finito pertenece al clasificador heredado.
             degrada_a_escenario=False,
             umbral_aplicado="la banda no existe: no se aplica ningun umbral",
             advertencia=MOTIVO_BANDA.get(

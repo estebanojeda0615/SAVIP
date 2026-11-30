@@ -1,6 +1,6 @@
 # Compilar SAVIP 1.1.2 en Windows x64
 
-Esta guía produce `SAVIP.exe` y el ZIP portátil desde un clon limpio de este repositorio. Solo se necesita lo que está versionado, Python y las dependencias de PyPI. No hace falta ningún archivo del equipo donde se desarrolló SAVIP.
+Esta guía produce `SAVIP.exe` y el ZIP portátil desde un clon limpio de este repositorio. Solo se necesita lo que está versionado, Python y las dependencias de PyPI. Los datos sintéticos de prueba se incluyen en el repositorio.
 
 > El anexo ICOCIV del DANE **no** se necesita para compilar. Sí se necesita para **usar** el programa: el usuario lo descarga de la página del DANE (anexo ICOCIV, `.xlsx` o `.xlsb`) y lo carga con «Cargar archivo Excel».
 
@@ -20,16 +20,69 @@ Dependencias con versión exacta:
 - `requirements-lock.txt`: 32 paquetes de ejecución (PySide6 6.11.0, numpy 2.4.2, pandas 2.3.3, scipy 1.17.1, scikit-learn 1.8.0, statsmodels 0.14.6, matplotlib 3.10.9, reportlab 5.0.0, python-docx 1.2.0, openpyxl 3.1.5, pyxlsb 1.0.10, …).
 - `requirements-build.txt`: PyInstaller 6.22.3, pyinstaller-hooks-contrib 2026.8, altgraph, pefile, pywin32-ctypes y setuptools.
 
-## 2. Construcción en una orden
+## Reproducir la entrega desde Windows x64
+
+Use Windows 10 u 11 x64, Git y Python 3.12.10 x64 de python.org con el lanzador `py`. En una carpeta nueva, desde PowerShell:
 
 ```powershell
 git clone https://github.com/estebanojeda0615/SAVIP.git
 cd SAVIP
-python --version
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_portatil.ps1
+git checkout --detach v1.1.2
+if ($LASTEXITCODE) { throw "Etiqueta v1.1.2 no disponible" }
+git rev-parse HEAD
+py -3.12 -c "import sys, struct; assert sys.version_info[:3] == (3,12,10) and struct.calcsize('P') == 8"
+py -3.12 -m venv .venv-test
+.\.venv-test\Scripts\python.exe -m pip install --no-deps -r requirements-lock.txt -r requirements-test.txt
+if ($LASTEXITCODE) { throw "Instalación incompleta" }
+.\.venv-test\Scripts\python.exe -m pip check
+if ($LASTEXITCODE) { throw "Dependencias incompatibles" }
+.\.venv-test\Scripts\python.exe aplicacion.py
 ```
 
-`python --version` debe mostrar `Python 3.12.x`. Si `python` no está en el PATH, instale Python 3.12 x64 y marque «Add python.exe to PATH».
+Cierre la aplicación y ejecute el perfil esencial desde la raíz. Cada archivo de pruebas se ejecuta en un proceso separado. Los 29 Golden de motor, economía, sesión y exportables forman parte de este perfil.
+
+```powershell
+.\.venv-test\Scripts\python.exe scripts\pruebas_fase0.py esenciales --junitxml=resultados/esenciales.xml
+if ($LASTEXITCODE) { throw "Perfil esencial fallido" }
+```
+
+Los JUnit se escriben en `resultados/esenciales__*.xml`. Los generadores y sesiones sintéticas incluidos en `tests/fixtures/` y `tests/fixtures_dane_4g.py` permiten ejecutar el perfil desde el clon. Para generar un anexo demostrativo en la raíz:
+
+```powershell
+.\.venv-test\Scripts\python.exe -c "import sys; sys.path.insert(0,'tests'); from fixtures_dane_4g import anexo_dane_sintetico; anexo_dane_sintetico('demo_sintetica.xlsx')"
+```
+
+### Construir el ZIP por separado
+
+Use un clon destinado a la compilación, con la misma etiqueta. El script escribe en `build/`, `dist/` y `release/`. Conserve la descarga oficial en otra carpeta. Para reproducir la selección de DLL de la compilación calificada, limite el PATH del proceso a Python y Windows. Ejecute este bloque en una ventana nueva de PowerShell.
+
+```powershell
+$pyDir = py -3.12 -c "import sys,pathlib;print(pathlib.Path(sys.executable).parent)"
+$env:Path = "$pyDir;$pyDir\Scripts;$env:SystemRoot\System32;$env:SystemRoot;$env:SystemRoot\System32\WindowsPowerShell\v1.0"
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\build_portatil.ps1
+if ($LASTEXITCODE) { throw "Compilación incompleta" }
+Get-FileHash .\release\SAVIP_1.1.2_Portatil_Windows_x64.zip -Algorithm SHA256
+```
+
+La ejecución utiliza los locks de ejecución y compilación. La reconstrucción funcional se comprueba con las versiones fijadas, las pruebas, la presencia de recursos y la autocomprobación del ejecutable extraído. Las marcas de tiempo, las DLL del sistema y el entorno pueden cambiar los bytes del ZIP reconstruido.
+
+### Verificar los bytes distribuidos
+
+Descargue el ZIP del Release de la etiqueta `v1.1.2` en una carpeta separada. En esa carpeta ejecute:
+
+```powershell
+$zip = (Resolve-Path .\SAVIP_1.1.2_Portatil_Windows_x64.zip).Path
+if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '3849d420c562fa1e406a43b2ca18e4c4e534f1be70cb3fe649875979950b8027') { throw 'SHA-256 del ZIP distinto' }
+$destino = Join-Path $env:TEMP ('SAVIP-verificacion-' + [guid]::NewGuid())
+Expand-Archive -LiteralPath $zip -DestinationPath $destino
+$exe = Join-Path $destino 'SAVIP_1.1.2_Portatil\SAVIP.exe'
+$p = Start-Process $exe -ArgumentList '--autocomprobacion' -PassThru -Wait -RedirectStandardOutput "$destino\verificacion.txt"
+Get-Content "$destino\verificacion.txt"
+if ($p.ExitCode -ne 0) { throw "Falló la autocomprobación" }
+```
+
+El hash comprueba la identidad byte a byte con el portátil calificado. El resultado esperado al ejecutarlo es 7/7 y código 0.
+
 
 Qué hace `build_portatil.ps1`:
 
@@ -53,7 +106,7 @@ Tiempo medido en el equipo de referencia (Windows 11, Python 3.12.10) desde un c
 | Ruta | Contenido |
 |---|---|
 | `dist\SAVIP\` | Distribución *onedir*: `SAVIP.exe` + `_internal\` (unos 1617 archivos) |
-| `release\SAVIP_1.1.2_Portatil_Windows_x64.zip` | Paquete portátil para entregar (unos 126 MiB, 1618 entradas) |
+| `release\SAVIP_1.1.2_Portatil_Windows_x64.zip` | Paquete portátil para entregar (1.578 entradas en el ZIP calificado) |
 | `release\SAVIP_1.1.2_Portatil_Windows_x64.zip.sha256` | Huella SHA-256 del ZIP |
 | `release\SAVIP-1.1.2-windows\` | Copia de `dist\SAVIP` con `VERSION.txt` (la genera `build_exe.ps1`) |
 | `release\verificacion_lock.json`, `release\autocomprobacion.txt` | Evidencia de la compilación |
@@ -94,12 +147,7 @@ $env:QT_QPA_PLATFORM = "offscreen"
 
 pytest no forma parte del lock. Si lo instala en `.venv-build`, `verificar_lock.py` lo detectaría como paquete adicional, pero no pasa nada: `build_exe.ps1` recrea el entorno desde cero en cada compilación.
 
-**Suites que no se pueden ejecutar desde un clon limpio:**
-
-- Las de interfaz de las fases 4I-G, 4I-J, 4I-P y 4I-P2 (`test_fase_4i_*.py`) importan utilidades de pruebas anteriores. Esas utilidades leen *fixtures* sintéticas de `docs/` al importarse: `docs/fase_4a_excel_formulas_simples/FIXTURE_DATOS.json` y `docs/fase_4d_slider/fixtures/*`. Esas fixtures no se publican, por su tamaño (unos 37 MB) y porque son volcados de sesiones de desarrollo. Sin ellas, pytest se detiene al recolectar.
-- Otras pruebas históricas necesitan evidencias de fases de desarrollo o un anexo DANE real.
-
-Estas limitaciones afectan a las pruebas, no a la compilación ni al producto.
+El perfil esencial incluye las sesiones sintéticas comprimidas en tests/fixtures/sesiones_sinteticas. Los perfiles adicionales históricos, de GUI y DANE se describen en scripts/pruebas_fase0.py y tienen requisitos propios.
 
 ## 6. Errores típicos
 

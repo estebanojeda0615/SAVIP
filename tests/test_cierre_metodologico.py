@@ -7,22 +7,12 @@ justo lo que la revision retiro.
 
 QUE FIJA ESTE ARCHIVO
 
-Un horizonte deja de entregarse **solo cuando no se puede calcular**. Las
-imposibilidades que quedan son tres y las tres son tecnicas:
+El archivo conserva ensayos de reglas históricas, incluida la clasificación
+por horizonte. La ruta rectangular tiene sus propios controles de selección
+y entrega en test_fase2c_contratos_vigentes.py. El punto no finito conserva
+su prueba de bloqueo en el clasificador heredado.
 
-    T-1  la banda no es un intervalo valido (limites no finitos o invertidos)
-    T-2  menos de MIN_ITERACIONES_WF_ESCENARIO ventanas de validacion
-    T-3  la cobertura no es calculable
-
-La cuarta -MAPE o sMAPE no finitos- se retiro el 09-08-2026 en la auditoria de
-fundamentacion (hallazgo E-03). No era una imposibilidad de calculo del
-pronostico sino de una razon porcentual: MAPE no esta definido si algun valor
-observado es cero, y eso no invalida un pronostico cuyo RMSE, MAE y MASE
-existen. Ninguna fuente sustentaba ese veto. Medicion previa a la retirada:
-**0 activaciones** sobre 10 series x 24 horizontes.
-
-Todo lo demas se mide, se publica y **se advierte**. Las nueve heuristicas
-retiradas y su sitio anterior:
+El registro histórico de las antiguas heurísticas recoge las siguientes reglas:
 
     H-1  rRMSE > 1,25                      puerta de viabilidad
     H-2  salvaguarda `h_bench > h_antes`   sustitucion global por drift/naive
@@ -32,12 +22,7 @@ retiradas y su sitio anterior:
     H-6  nueve cortes de amplitud del IC95 bloqueaban o degradaban
     H-7  estabilidad > 1 en h>=13          degradaba a escenario
     H-8  menos de 6 ventanas               degradaba a escenario
-    H-9  ponderacion 1/h de D-5            se CONSERVA, medida y documentada
-
-Ninguna tenia fuente identificada. Las ocho primeras se retiran como decisoras
-y su informacion se conserva. La novena se conserva porque la alternativa sin
-peso elige, en el unico caso donde discrepan, un modelo con peor RMSE fuera de
-muestra (ver `03_REGLA_SELECCION/REGLA.md` de la carpeta de control).
+    H-9  ponderacion 1/h de D-5            ponderación del subsistema heredado
 
 Ejecucion:
     python tests/test_cierre_metodologico.py
@@ -458,11 +443,8 @@ def test_no_queda_cascada_de_prefijo_en_ninguno_de_los_dos_maximos():
        clase de guarda que no protege nada, senalada por la revision
        independiente entre los tests incidentales.
 
-    El nucleo nuevo es conductual: se construye un estado con un HUECO -h2 falla,
-    h3 y h4 se sostienen- y se comprueba que las dos funciones que publican un
-    maximo devuelven 4, no 1. La comprobacion estructural que se conserva recorre
-    el ARBOL SINTACTICO en lugar del texto, de modo que ningun comentario pueda
-    satisfacerla ni violarla.
+    Desde 2D-1 se comprueba el máximo admisible que conserva 2D-3. Un hueco
+    en H2 permite devolver H4 cuando H3 y H4 son admisibles.
     """
     estado = [
         {"horizonte": 1, "permitido_para_proyeccion_tecnica": True, "permitido_como_escenario": True},
@@ -472,7 +454,7 @@ def test_no_queda_cascada_de_prefijo_en_ninguno_de_los_dos_maximos():
     ]
     # Lote 2D-1: se retira la aserción sobre `sp._mayor_horizonte_con` (hasta 8e5a62b devolvía 4 con este
     # estado), porque la función se elimina con determinar_horizonte_maximo_estadistico. Se conserva la del otro
-    # máximo, cuyo auxiliar sigue vivo hasta 2D-3.
+    # máximo, cuyo auxiliar se conserva tras el dictamen de 2D-3.
     assert sp._mayor_horizonte_permitido(estado) == 4
 
     # Retirar el prefijo NO puede convertir el horizonte fallido en permitido:
